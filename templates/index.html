@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <meta name="theme-color" content="#0b0e14"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="FolioPWA"/>
+  <link rel="manifest" href="{{ api_base }}/static/manifest.json"/>
+  <link rel="apple-touch-icon" href="{{ api_base }}/static/icons/icon-192.png"/>
+  <title>FolioPWA — Portfolio Tracker</title>
+  <link rel="preconnect" href="https://api.fontshare.com"/>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&f[]=jetbrains-mono@400,500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ api_base }}/static/css/style.css?v={{ css_v }}"/>
+</head>
+<body>
+
+<!-- A2HS Banner -->
+<div id="a2hs-banner" class="a2hs-banner">
+  <div class="a2hs-content">
+    <div class="a2hs-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+        <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/>
+      </svg>
+    </div>
+    <div class="a2hs-text">
+      <strong>Add FolioPWA to Home Screen</strong>
+      <span id="a2hs-instructions">Open browser menu → <em>Add to Home Screen</em> for app experience.</span>
+    </div>
+  </div>
+  <div class="a2hs-actions">
+    <button id="a2hs-install-btn" class="a2hs-btn a2hs-btn-primary" style="display:none">Install</button>
+    <button id="a2hs-dismiss" class="a2hs-btn a2hs-btn-ghost">✕</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <svg class="logo-icon" viewBox="0 0 32 32" fill="none" width="26" height="26" aria-label="FolioPWA">
+        <rect x="2" y="2" width="28" height="28" rx="6" fill="var(--color-primary)" opacity="0.15"/>
+        <path d="M8 22 L13 14 L17 18 L21 10 L26 16" stroke="var(--color-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="26" cy="16" r="2" fill="var(--color-primary)"/>
+      </svg>
+      <span class="logo-text">FolioPWA</span>
+      <span class="version-badge">v2</span>
+    </div>
+    <div class="header-actions">
+      <span class="live-badge" id="live-badge">
+        <span class="live-dot"></span><span id="live-label">LIVE</span>
+      </span>
+      <!-- Currency toggle -->
+      <button class="currency-toggle" id="currency-toggle" title="Switch currency" aria-label="Toggle IDR/USD">
+        <span id="currency-label">USD</span>
+      </button>
+      <button class="icon-btn" id="sells-toggle" title="Sold positions" data-testid="button-sells-tab">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </button>
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="app-main">
+
+  <!-- FX rate bar -->
+  <div class="fx-bar" id="fx-bar" style="display:none">
+    <span id="fx-rate-label">1 USD = Rp —</span>
+    <span class="fx-note">· display only, prices in USD</span>
+  </div>
+
+  <!-- ── Summary Cards ── -->
+  <section class="summary-section">
+    <div class="summary-grid">
+      <div class="summary-card">
+        <p class="summary-label">Total Value</p>
+        <p class="summary-value mono" id="s-total-value" data-usd="{{ portfolio.total_value }}">${{ "{:,.2f}".format(portfolio.total_value) }}</p>
+      </div>
+      <div class="summary-card">
+        <p class="summary-label">Invested</p>
+        <p class="summary-value mono" id="s-total-cost" data-usd="{{ portfolio.total_cost }}">${{ "{:,.2f}".format(portfolio.total_cost) }}</p>
+      </div>
+      <div class="summary-card pnl-card {{ 'positive' if portfolio.total_unrealized >= 0 else 'negative' }}" id="s-unrealized-card">
+        <p class="summary-label">Unrealized P&amp;L</p>
+        <p class="summary-value mono" id="s-unrealized" data-usd="{{ portfolio.total_unrealized }}">{{ '+' if portfolio.total_unrealized >= 0 else '' }}${{ "{:,.2f}".format(portfolio.total_unrealized) }}</p>
+        <p class="summary-sub mono" id="s-unrealized-pct">{{ '+' if portfolio.total_pnl_pct >= 0 else '' }}{{ "{:.2f}".format(portfolio.total_pnl_pct) }}%</p>
+      </div>
+      <div class="summary-card pnl-card {{ 'positive' if portfolio.total_realized >= 0 else ('negative' if portfolio.total_realized < 0 else '') }}" id="s-realized-card">
+        <p class="summary-label">Realized P&amp;L</p>
+        <p class="summary-value mono" id="s-realized" data-usd="{{ portfolio.total_realized }}">{{ '+' if portfolio.total_realized > 0 else '' }}${{ "{:,.2f}".format(portfolio.total_realized) }}</p>
+        <p class="summary-sub">from closed positions</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Holdings View ── -->
+  <section id="view-holdings">
+    <!-- Allocation bar -->
+    <div class="alloc-wrap">
+      <div class="alloc-bar" id="alloc-bar">
+        {% for h in portfolio.holdings %}
+        {% set pct = (h.value / portfolio.total_value * 100) | round(2) if portfolio.total_value > 0 else 0 %}
+        <div class="alloc-segment" style="width:{{ pct }}%;background:{{ h.color }}" title="{{ h.symbol }}: {{ pct }}%"></div>
+        {% endfor %}
+      </div>
+      <div class="alloc-legend" id="alloc-legend">
+        {% for h in portfolio.holdings %}
+        {% set pct = (h.value / portfolio.total_value * 100) | round(1) if portfolio.total_value > 0 else 0 %}
+        <span class="legend-item"><span class="legend-dot" style="background:{{ h.color }}"></span>{{ h.symbol }} {{ pct }}%</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Holdings header -->
+    <div class="section-header">
+      <h2 class="section-title">Holdings</h2>
+      <div class="section-actions">
+        <span class="last-updated" id="last-updated">Updated just now</span>
+        <button class="btn-add" id="btn-add-holding" data-testid="button-add-holding">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add
+        </button>
+      </div>
+    </div>
+
+    <!-- Holdings list -->
+    <div class="asset-cards" id="asset-cards">
+      {% for h in portfolio.holdings %}
+      {% set pnl_cls = 'positive' if h.pnl >= 0 else 'negative' %}
+      <article class="asset-card" data-id="{{ h.id }}" data-testid="card-asset-{{ h.id }}">
+        <div class="asset-card__top">
+          <div class="asset-card__left">
+            <div class="asset-icon" style="--ac:{{ h.color }}">
+              <span>{{ h.icon if h.icon else h.symbol[0] }}</span>
+            </div>
+            <div class="asset-info">
+              <div class="asset-row1">
+                <span class="asset-symbol">{{ h.symbol }}</span>
+                <span class="asset-type-badge">{{ h.type }}</span>
+                {% if not h.live %}<span class="asset-stale-badge" title="Using avg buy price — live price not yet fetched">est.</span>{% endif %}
+              </div>
+              <div class="asset-name">{{ h.name }}</div>
+              <div class="asset-qty mono">{{ h.qty }} units @ ${{ "{:,.2f}".format(h.avg_buy) }}</div>
+            </div>
+          </div>
+          <div class="asset-card__right">
+            <div class="asset-price mono" data-field="price" data-usd="{{ h.price }}">${{ "{:,.4f}".format(h.price) if h.price < 1 else "{:,.2f}".format(h.price) }}</div>
+            <div class="asset-value mono" data-field="value" data-usd="{{ h.value }}">${{ "{:,.2f}".format(h.value) }}</div>
+            <div class="asset-pnl {{ pnl_cls }} mono" data-field="pnl" data-usd="{{ h.pnl }}">
+              {{ '+' if h.pnl >= 0 else '' }}${{ "{:,.2f}".format(h.pnl) }}
+              <span class="pnl-pct">({{ '+' if h.pnl_pct >= 0 else '' }}{{ "{:.1f}".format(h.pnl_pct) }}%)</span>
+            </div>
+          </div>
+        </div>
+        <!-- Insight -->
+        <div class="insight insight--{{ h.insight.level }}" data-field="insight">
+          <span class="insight-dot"></span>
+          <span class="insight-msg">{{ h.insight.msg }}</span>
+          <button class="insight-expand-btn" data-id="{{ h.id }}" title="Full analysis">Read analysis →</button>
+        </div>
+        <!-- Actions -->
+        <div class="asset-actions">
+          <button class="act-btn act-sell" data-id="{{ h.id }}" data-symbol="{{ h.symbol }}" data-qty="{{ h.qty }}" data-avg="{{ h.avg_buy }}" data-price="{{ h.price }}" data-testid="button-sell-{{ h.id }}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+            Sell
+          </button>
+          <button class="act-btn act-edit" data-id="{{ h.id }}" data-symbol="{{ h.symbol }}" data-name="{{ h.name }}" data-type="{{ h.type }}" data-qty="{{ h.qty }}" data-avg="{{ h.avg_buy }}" data-color="{{ h.color }}" data-icon="{{ h.icon }}" data-testid="button-edit-{{ h.id }}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button class="act-btn act-delete" data-id="{{ h.id }}" data-symbol="{{ h.symbol }}" data-testid="button-delete-{{ h.id }}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </article>
+      {% else %}
+      <div class="empty-state" id="empty-state">
+        <p>No holdings yet. Add your first asset to get started.</p>
+        <button class="btn-add-lg" id="btn-add-empty">+ Add Asset</button>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ── Sells View ── -->
+  <section id="view-sells" style="display:none">
+    <div class="section-header">
+      <h2 class="section-title">Closed Positions</h2>
+      <span class="realized-total {{ 'positive' if portfolio.total_realized >= 0 else 'negative' }}" id="s-realized-sells">
+        Total realized: {{ '+' if portfolio.total_realized > 0 else '' }}${{ "{:,.2f}".format(portfolio.total_realized) }}
+      </span>
+    </div>
+    <div class="sell-cards" id="sell-cards">
+      {% for s in portfolio.recent_sells %}
+      {% set rp = s.realized_pnl %}
+      <div class="sell-card" data-sell-id="{{ s.id }}">
+        <div class="sell-card__left">
+          <span class="sell-symbol">{{ s.symbol }}</span>
+          <span class="sell-name">{{ s.name }}</span>
+          <span class="sell-qty mono">{{ s.qty_sold }} units</span>
+        </div>
+        <div class="sell-card__mid">
+          <span class="sell-label">Avg Buy</span>
+          <span class="sell-val mono">${{ "{:,.2f}".format(s.avg_buy) }}</span>
+          <span class="sell-label">Sell Price</span>
+          <span class="sell-val mono">${{ "{:,.2f}".format(s.sell_price) }}</span>
+        </div>
+        <div class="sell-card__right">
+          <span class="sell-pnl {{ 'positive' if rp >= 0 else 'negative' }} mono">
+            {{ '+' if rp >= 0 else '' }}${{ "{:,.2f}".format(rp) }}
+          </span>
+          <span class="sell-pnl-label">{{ 'Profit' if rp >= 0 else 'Loss' }}</span>
+          <button class="act-btn act-delete-sell" data-sell-id="{{ s.id }}" title="Remove record">✕</button>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No closed positions yet. Use the Sell button on a holding.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+
+</main>
+
+<!-- ══ MODALS ══════════════════════════════════════════════════════════════════ -->
+
+<!-- Add/Edit holding -->
+<dialog id="modal-holding" class="modal">
+  <div class="modal-inner">
+    <h2 class="modal-title" id="modal-holding-title">Add Holding</h2>
+    <form id="form-holding" class="modal-form" autocomplete="off">
+      <input type="hidden" id="fh-id"/>
+      <div class="form-row">
+        <label class="form-label">Symbol <span class="required">*</span>
+          <input type="text" id="fh-symbol" class="form-input" placeholder="BTC, AAPL, ETH…" required maxlength="10"/>
+        </label>
+        <label class="form-label">Type
+          <select id="fh-type" class="form-input form-select">
+            <option value="stock">Stock</option>
+            <option value="crypto">Crypto</option>
+            <option value="etf">ETF</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+      <label class="form-label">Name <span class="required">*</span>
+        <input type="text" id="fh-name" class="form-input" placeholder="e.g. Bitcoin, Apple Inc." required/>
+      </label>
+      <div class="form-row">
+        <label class="form-label">Quantity <span class="required">*</span>
+          <input type="number" id="fh-qty" class="form-input" placeholder="0.00" step="any" min="0.000001" required/>
+        </label>
+        <label class="form-label">Avg Buy Price (USD) <span class="required">*</span>
+          <input type="number" id="fh-avg" class="form-input" placeholder="0.00" step="any" min="0.000001" required/>
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Icon / Symbol
+          <input type="text" id="fh-icon" class="form-input" placeholder="₿ Ξ N …" maxlength="4"/>
+        </label>
+        <label class="form-label">Color
+          <input type="color" id="fh-color" class="form-input form-color" value="#38bdf8"/>
+        </label>
+      </div>
+      <p class="form-note" id="fh-price-note"></p>
+      <div class="modal-actions">
+        <button type="submit" class="btn-primary" id="fh-submit">Save Holding</button>
+        <button type="button" class="btn-ghost" id="fh-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Sell holding -->
+<dialog id="modal-sell" class="modal">
+  <div class="modal-inner">
+    <h2 class="modal-title">Sell <span id="ms-symbol">—</span></h2>
+    <div class="sell-preview" id="sell-preview">
+      <div class="sell-prev-row">
+        <span>You hold</span><span id="ms-holding-qty" class="mono">—</span>
+      </div>
+      <div class="sell-prev-row">
+        <span>Avg buy price</span><span id="ms-avg-buy" class="mono">—</span>
+      </div>
+      <div class="sell-prev-row">
+        <span>Current price</span><span id="ms-cur-price" class="mono">—</span>
+      </div>
+    </div>
+    <form id="form-sell" class="modal-form" autocomplete="off">
+      <input type="hidden" id="fs-id"/>
+      <div class="form-row">
+        <label class="form-label">Qty to Sell <span class="required">*</span>
+          <input type="number" id="fs-qty" class="form-input" placeholder="0.00" step="any" min="0.000001" required/>
+        </label>
+        <label class="form-label">Sell Price (USD) <span class="required">*</span>
+          <input type="number" id="fs-price" class="form-input" placeholder="0.00" step="any" min="0.000001" required/>
+        </label>
+      </div>
+      <!-- Live P&L preview -->
+      <div class="pnl-preview" id="pnl-preview">
+        <div class="pnl-prev-row">
+          <span>Capital returned</span>
+          <span id="pp-capital" class="mono">$0.00</span>
+        </div>
+        <div class="pnl-prev-row">
+          <span>Profit / Loss</span>
+          <span id="pp-pnl" class="mono pnl-preview-val">$0.00</span>
+        </div>
+        <div class="pnl-prev-row total-row">
+          <span>Total proceeds</span>
+          <span id="pp-total" class="mono">$0.00</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn-sell" id="fs-submit">Confirm Sell</button>
+        <button type="button" class="btn-ghost" id="fs-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Analysis Drawer -->
+<dialog id="modal-analysis" class="modal modal-analysis">
+  <div class="modal-inner">
+    <div class="analysis-header">
+      <div>
+        <h2 class="modal-title" id="an-title">Analysis</h2>
+        <div class="analysis-meta">
+          <span id="an-symbol" class="asset-symbol"></span>
+          <span id="an-sentiment-badge" class="sentiment-badge"></span>
+        </div>
+      </div>
+      <button class="icon-btn" id="an-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="analysis-body" id="an-body"></div>
+    <div class="analysis-headlines" id="an-headlines"></div>
+    <p class="analysis-disclaimer">Analysis is rule-based + news-backed. Not financial advice. Always do your own research.</p>
+  </div>
+</dialog>
+
+<!-- Delete confirm -->
+<dialog id="modal-delete" class="modal modal-sm">
+  <div class="modal-inner">
+    <h2 class="modal-title">Delete <span id="md-symbol">—</span>?</h2>
+    <p class="modal-sub">This removes the holding from your tracker. Sell history is preserved.</p>
+    <input type="hidden" id="md-id"/>
+    <div class="modal-actions">
+      <button class="btn-danger" id="md-confirm">Delete</button>
+      <button class="btn-ghost" id="md-cancel">Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Toast -->
+<div id="toast" class="toast" aria-live="polite"></div>
+
+<!-- Footer -->
+<footer class="app-footer">
+  <p>FolioPWA v2 · Real prices via Yahoo Finance &amp; CoinGecko · Not financial advice</p>
+</footer>
+
+<script>
+  // Injected by FastAPI — proxy-aware API base path
+  // api_base injected by FastAPI — falls back to /port/5000 if empty (proxy env)
+  window.__API_BASE__ = '{{ api_base }}' || '';
+</script>
+<script src="{{ api_base }}/static/js/app.js?v={{ js_v }}"></script>
+</body>
+</html>

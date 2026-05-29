@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="refresh" content="0; url=__PORT_5000__/" />
+<title>FolioPWA</title>
+<style>
+  body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#090c12;color:#dde3ef;text-align:center}
+  a{color:#38bdf8}
+</style>
+</head>
+<body>
+<p>Loading FolioPWA… <a href="__PORT_5000__/">Click here if not redirected</a></p>
+<script>
+  var base = '__PORT_5000__';
+  if(!base || base.indexOf('__') === 0) base = 'http://localhost:5000';
+  window.location.replace(base + '/');
+</script>
+</body>
+</html>
